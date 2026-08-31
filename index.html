@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KB 국민은행 - 원격피싱 방어 이체</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #f8fafc; color: #0f172a; margin: 0; padding: 16px; display: flex; justify-content: center; }
+        .mobile-container { width: 100%; max-width: 480px; background: #ffffff; border-radius: 16px; border: 1px solid #cbd5e1; padding: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .bank-header { background-color: #ffbc00; padding: 14px 18px; border-radius: 12px; color: #1e293b; font-weight: 800; font-size: 1.1rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+        .btn { width: 100%; background: #0284c7; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 10px; }
+        .btn:hover { background: #0369a1; }
+        .btn-shake { background: #ea580c; }
+        .btn-shake:hover { background: #c2410c; }
+        .badge-error { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px; border-radius: 8px; font-size: 0.9rem; margin-top: 8px; }
+        .badge-success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 12px; border-radius: 8px; font-size: 0.9rem; margin-top: 8px; }
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 0.85rem; color: #64748b; margin-bottom: 4px; font-weight: 600; }
+        .input-group input, .input-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="mobile-container">
+    <div class="bank-header">
+        <span>KB 국민은행 뱅킹</span>
+        <span style="font-size: 0.8rem; font-weight: 600;">🔒 L1–L4 FDS Active</span>
+    </div>
+
+    <!-- Simulation Config Card -->
+    <div class="card" style="background:#f1f5f9;">
+        <div class="input-group">
+            <label>⚙️ SOC 시뮬레이션 모드 선택:</label>
+            <select id="simMode" onchange="resetSim()">
+                <option value="remote">[X] Attack Case: Remote Access Hijack (AnyDesk/TeamViewer)</option>
+                <option value="human">[ ] Normal Case: Genuine Physical Human Touch</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- STEP 1: Amount & Account -->
+    <div id="step1" class="card">
+        <h3>1. 송금 정보 입력 (Step 1/4)</h3>
+        <div class="input-group">
+            <label>보낼 금액 (원):</label>
+            <input type="text" value="10,000,000" readonly>
+        </div>
+        <div class="input-group">
+            <label>받는 계좌:</label>
+            <input type="text" value="KB 국민 938002-04-118293 (김*철)" readonly>
+        </div>
+        <div class="badge-success">💡 <b>L1 System Explanation:</b> Evaluating connection link origin and subdomain structure...</div>
+        <button class="btn" onclick="goToStep(2)">다음: 이체하기 (Tap to Proceed)</button>
+    </div>
+
+    <!-- STEP 2: L1 & L2 Review -->
+    <div id="step2" class="card hidden">
+        <h3>2. 접속 환경 및 UI 복제 검증 (Step 2/4)</h3>
+        <div id="l1Status"></div>
+        <div id="l2Status"></div>
+        <div class="badge-success">💡 <b>L1/L2 Explanation:</b> L1 blocks malicious links; L2 uses AI vision to catch cloned fake banking portals.</div>
+        <button class="btn" onclick="goToStep(3)">다음: 보안 매체/터치 검증</button>
+    </div>
+
+    <!-- STEP 3: L3 Physical Touch Analysis -->
+    <div id="step3" class="card hidden">
+        <h3>3. 실시간 터치 신호 분석 (Step 3/4)</h3>
+        <div id="plotlyChart" style="width:100%;height:220px;"></div>
+        <div id="l3Status"></div>
+        <div class="badge-success">💡 <b>L3 Explanation:</b> Remote hackers inject touch commands, but cannot fake mobile device physical micro-vibrations (IMU Flatline).</div>
+        <button class="btn" onclick="goToStep(4)">다음: 이체 승인 검증</button>
+    </div>
+
+    <!-- STEP 4: L4 Intervention & Execution -->
+    <div id="step4" class="card hidden">
+        <h3>4. 최종 이체 실행 (Step 4/4)</h3>
+        <div id="finalStatus"></div>
+        <button class="btn" onclick="goToStep(1)">처음으로 돌아가기</button>
+    </div>
+</div>
+
+<script>
+    let currentStep = 1;
+
+    function goToStep(step) {
+        document.querySelectorAll('.card').forEach((el, idx) => {
+            if(idx > 0) el.classList.add('hidden');
+        });
+
+        currentStep = step;
+        const mode = document.getElementById('simMode').value;
+
+        if(step === 1) {
+            document.getElementById('step1').classList.remove('hidden');
+        } else if(step === 2) {
+            document.getElementById('step2').classList.remove('hidden');
+            if(mode === 'remote') {
+                document.getElementById('l1Status').innerHTML = '<div class="badge-error">🚨 <b>L1 Result: FLAGGED</b> — Access originating from deep subdomain (<code>kb-bank-secure.phish-auth.com</code>).</div>';
+                document.getElementById('l2Status').innerHTML = '<div class="badge-error">🚨 <b>L2 Result: HIGH RISK</b> — CLIP model detected 94.0% visual match to official bank portal on unverified domain.</div>';
+            } else {
+                document.getElementById('l1Status').innerHTML = '<div class="badge-success">✅ <b>L1 Result: PASSED</b> — Verified official domain origin (<code>kbstar.com</code>).</div>';
+                document.getElementById('l2Status').innerHTML = '<div class="badge-success">✅ <b>L2 Result: PASSED</b> — UI visual integrity verified.</div>';
+            }
+        } else if(step === 3) {
+            document.getElementById('step3').classList.remove('hidden');
+            renderTelemetryGraph(mode === 'remote');
+        } else if(step === 4) {
+            document.getElementById('step4').classList.remove('hidden');
+            renderFinalPage(mode === 'remote');
+        }
+    }
+
+    function renderTelemetryGraph(isRemote) {
+        let t = [], touch = [], imu = [];
+        for(let i=0; i<50; i++) {
+            t.push(i / 50.0);
+            touch.push(i === 20 ? 1.0 : 0.0);
+            if(isRemote) {
+                imu.push((Math.random() - 0.5) * 0.02);
+            } else {
+                let spike = (i >= 20 && i <= 24) ? [2.5, 1.8, 1.0, 0.3, 0.1][i-20] : 0;
+                imu.push(((Math.random() - 0.5) * 0.05) + spike);
+            }
+        }
+
+        let trace1 = { x: t, y: imu, mode: 'lines', name: 'IMU 가속도 (m/s²)', line: {color: '#0284c7', width: 2} };
+        let trace2 = { x: t, y: touch.map(v => v * 2.0), type: 'bar', name: '터치 입력', marker: {color: '#f97316'}, width: 0.02 };
+
+        Plotly.newPlot('plotlyChart', [trace1, trace2], {
+            margin: {l: 25, r: 10, t: 10, b: 25},
+            legend: {orientation: 'h', y: 1.15}
+        }, {responsive: true});
+
+        let rVal = isRemote ? 0.042 : 0.824;
+        if(isRemote) {
+            document.getElementById('l3Status').innerHTML = `<div class="badge-error">🚨 <b>L3 Result: REMOTE HIJACK DETECTED (r = ${rVal})</b><br>화면 터치는 발생했지만 스마트폰 물리 가속도 반응이 0(Flatline)입니다.</div>`;
+        } else {
+            document.getElementById('l3Status').innerHTML = `<div class="badge-success">✅ <b>L3 Result: PHYSICAL HUMAN HOLD (r = ${rVal})</b><br>터치와 함께 디바이스 가속도 피크가 정상 수집되었습니다.</div>`;
+        }
+    }
+
+    function renderFinalPage(isRemote) {
+        const statusDiv = document.getElementById('finalStatus');
+        if(isRemote) {
+            statusDiv.innerHTML = `
+                <div class="badge-error">
+                    🚨 <b>이체 차단됨: 원격 보이스피싱 위험 (10,000,000원 송금 중단)</b><br><br>
+                    원격 앱에 의해 금융 거래가 시도되고 있습니다.
+                </div>
+                <div class="badge-success" style="margin-top:10px;">
+                    📱 <b>L4 Physical Hardware Challenge:</b> 원격 피싱범은 기기를 물리적으로 흔들 수 없습니다. 스마트폰을 손에 쥐고 흔들어 주세요.
+                </div>
+                <button class="btn btn-shake" onclick="unlockTransaction()">📱 스마트폰 흔들기 (L4 물리 본인 인증)</button>
+            `;
+        } else {
+            statusDiv.innerHTML = `<div class="badge-success">🎉 <b>이체 완료: 10,000,000원이 성공적으로 송금되었습니다.</b><br>L1–L3 보안 검증 정상 통과.</div>`;
+        }
+    }
+
+    function unlockTransaction() {
+        document.getElementById('finalStatus').innerHTML = `<div class="badge-success">🎉 <b>L4 인증 성공: 이체 승인되었습니다.</b><br>스마트폰 흔들기 피크(3.42 m/s²) 검증 완료. 원격 차단을 해제하고 10,000,000원을 송금합니다.</div>`;
+    }
+
+    function resetSim() {
+        goToStep(1);
+    }
+
+    // Enable native mobile accelerometer shake if available
+    if (window.DeviceMotionEvent) {
+        let lastX, lastY, lastZ;
+        window.addEventListener('devicemotion', (e) => {
+            let acc = e.accelerationIncludingGravity;
+            if(!acc) return;
+            let delta = Math.abs(acc.x - (lastX||0)) + Math.abs(acc.y - (lastY||0)) + Math.abs(acc.z - (lastZ||0));
+            if(delta > 25 && currentStep === 4) {
+                unlockTransaction();
+            }
+            lastX = acc.x; lastY = acc.y; lastZ = acc.z;
+        });
+    }
+</script>
+
+</body>
+</html>
